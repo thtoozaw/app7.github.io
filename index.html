@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#030712" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>J.A.R.V.I.S. Layer-7 Protocol HUD — Hornbill Myanmar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Orbitron, JetBrains Mono, Inter, Playfair Display & Great Vibes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@500;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-dark: #030712;
+      --hud-cyan: #00f0ff;
+      --hud-blue: #0ea5e9;
+      --hud-gold: #fbbf24;
+      --hud-red: #ff2a55;
+      --card-bg: rgba(4, 15, 28, 0.78);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-dark);
+      color: #e0f7ff;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Touch-friendly manipulation across all interactive elements */
+    button, a, input, textarea {
+      touch-action: manipulation;
+    }
+
+    /* Minimum 48px touch target helper for mobile ergonomics */
+    .touch-target {
+      min-height: 48px;
+    }
+
+    /* Prevent iOS Safari auto-zoom on input focus (requires >=16px font-size) */
+    input[type="text"] {
+      font-size: 16px !important;
+    }
+
+    h1, h2, .font-hud {
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .font-serif-cert {
+      font-family: 'Playfair Display', serif;
+    }
+
+    .font-signature {
+      font-family: 'Great Vibes', cursive;
+    }
+
+    /* First-Person Helmet Visor Deep Space & Hologram Grid */
+    .jarvis-bg {
+      background-color: #02060d;
+      background-image: 
+        radial-gradient(ellipse at 50% 45%, rgba(0, 240, 255, 0.13) 0%, rgba(2, 12, 27, 0.65) 55%, #010308 100%),
+        radial-gradient(circle at 18% 22%, rgba(14, 165, 233, 0.14) 0%, transparent 38%),
+        radial-gradient(circle at 82% 78%, rgba(251, 191, 36, 0.1) 0%, transparent 42%),
+        linear-gradient(rgba(0, 240, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    }
+
+    /* Scanline Overlay for Visor Glass */
+    .visor-scanlines {
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 240, 255, 0.03) 0px,
+        rgba(0, 240, 255, 0.03) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+    }
+
+    /* Curved First-Person Helmet Inner Bezel Vignette (Responsive for Mobile & Desktop) */
+    .helmet-bezel {
+      box-shadow:
+        inset 0 0 36px 10px rgba(0, 0, 0, 0.88),
+        inset 0 0 14px 2px rgba(0, 240, 255, 0.16);
+    }
+    @media (min-width: 640px) {
+      .helmet-bezel {
+        box-shadow:
+          inset 0 0 90px 28px rgba(0, 0, 0, 0.92),
+          inset 0 0 24px 4px rgba(0, 240, 255, 0.18);
+      }
+    }
+
+    /* Holographic Glassmorphism Panel */
+    .hud-panel {
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      box-shadow:
+        0 0 25px rgba(0, 240, 255, 0.08),
+        inset 0 0 18px rgba(0, 240, 255, 0.06);
+    }
+
+    /* HUD Corner Brackets */
+    .hud-brackets {
+      position: relative;
+    }
+    .hud-brackets::before,
+    .hud-brackets::after {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-color: #00f0ff;
+      pointer-events: none;
+    }
+    .hud-brackets::before {
+      top: -1px;
+      left: -1px;
+      border-top: 2px solid #00f0ff;
+      border-left: 2px solid #00f0ff;
+    }
+    .hud-brackets::after {
+      bottom: -1px;
+      right: -1px;
+      border-bottom: 2px solid #00f0ff;
+      border-right: 2px solid #00f0ff;
+    }
+
+    /* Rotating Arc Reactor / Telemetry Rings */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spinReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    .ring-spin-cw {
+      animation: spinSlow 28s linear infinite;
+    }
+    .ring-spin-ccw {
+      animation: spinReverse 20s linear infinite;
+    }
+
+    /* Option Button Hover & Targeting Reticle Lock-on */
+    .option-btn {
+      transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+      overflow: hidden;
+      min-height: 56px;
+    }
+    @media (hover: hover) {
+      .option-btn:hover:not(:disabled) {
+        transform: translateY(-2px) scale(1.01);
+        border-color: #00f0ff;
+        background: rgba(6, 32, 56, 0.92);
+        box-shadow: 0 0 22px rgba(0, 240, 255, 0.28), inset 0 0 12px rgba(0, 240, 255, 0.12);
+      }
+      .option-btn:hover:not(:disabled) .reticle-tag {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    .option-btn:active:not(:disabled) {
+      transform: scale(0.98);
+      border-color: #00f0ff;
+      background: rgba(6, 32, 56, 0.95);
+    }
+
+    /* Screen Shake on Visor Tomato Impact */
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-14px, 9px) rotate(-1.6deg); }
+      30% { transform: translate(12px, -10px) rotate(1.6deg); }
+      45% { transform: translate(-10px, -7px) rotate(-1.1deg); }
+      60% { transform: translate(9px, 8px) rotate(1.1deg); }
+      75% { transform: translate(-5px, 4px) rotate(-0.5deg); }
+    }
+    .shake-active {
+      animation: screenShake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    /* Flying Tomato Projectile Animation (First-Person Incoming to Visor) */
+    @keyframes flyTomato {
+      0% {
+        transform: translate(-50%, -50%) scale(0.08) rotate(-220deg);
+        opacity: 0.35;
+      }
+      75% {
+        transform: translate(-50%, -50%) scale(1.45) rotate(25deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(2.1) rotate(40deg);
+        opacity: 0;
+      }
+    }
+    .tomato-flying {
+      animation: flyTomato 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Tomato Splat Appear & Drip on Visor Glass */
+    @keyframes splatPop {
+      0% {
+        transform: translate(-50%, -50%) scale(0.18) rotate(-15deg);
+        opacity: 0;
+      }
+      60% {
+        transform: translate(-50%, -50%) scale(1.1) rotate(3deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(1) rotate(0deg);
+        opacity: 0.97;
+      }
+    }
+    .splat-pop {
+      animation: splatPop 0.26s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    @keyframes juiceDrip {
+      0% { transform: scaleY(0.2); opacity: 0.95; }
+      100% { transform: scaleY(1.55) translateY(34px); opacity: 0.72; }
+    }
+    .drip-anim {
+      transform-origin: top center;
+      animation: juiceDrip 2.1s ease-in forwards;
+    }
+
+    /* Laser Wiper Beam Sweep across Visor */
+    @keyframes wiperSweep {
+      0% { left: -15%; opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { left: 115%; opacity: 0; }
+    }
+    .wiper-active {
+      animation: wiperSweep 0.65s ease-in-out forwards;
+    }
+
+    /* Certificate Gold Guilloche Pattern & Border */
+    .cert-paper {
+      background-color: #fffdf7;
+      background-image: 
+        radial-gradient(rgba(180, 134, 45, 0.08) 1px, transparent 0),
+        radial-gradient(rgba(14, 116, 144, 0.05) 1px, #fffdf7 0);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+      color: #1e293b;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #certificate-printable, #certificate-printable * {
+        visibility: visible;
+      }
+      #certificate-printable {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="jarvis-bg selection:bg-cyan-400 selection:text-slate-950">
+
+  <!-- ===================================================================== -->
+  <!-- FIRST-PERSON IRON-MAN / J.A.R.V.I.S. HELMET VISOR OVERLAY FRAME       -->
+  <!-- ===================================================================== -->
+  <div class="fixed inset-0 pointer-events-none z-30 visor-scanlines helmet-bezel overflow-hidden">
+    <!-- Top & Bottom Curved Helmet Chin/Brow Armor Silhouettes (Compact on Phones) -->
+    <svg class="w-full h-full opacity-75 sm:opacity-85" viewBox="0 0 1440 900" preserveAspectRatio="none">
+      <!-- Top Helmet Brow Contour -->
+      <path d="M0,0 L1440,0 L1440,42 L1120,22 L720,34 L320,22 L0,42 Z" fill="rgba(2, 8, 18, 0.86)" stroke="rgba(0, 240, 255, 0.35)" stroke-width="1.5"/>
+      <!-- Bottom Helmet Chin Guard Contour -->
+      <path d="M0,900 L1440,900 L1440,862 L1100,880 L720,868 L340,880 L0,862 Z" fill="rgba(2, 8, 18, 0.88)" stroke="rgba(0, 240, 255, 0.35)" stroke-width="1.5"/>
+      <!-- Left & Right Visor Side Pillars (Desktop/Tablet only so phones keep full screen width) -->
+      <g class="hidden sm:inline">
+        <path d="M0,42 L32,240 L32,660 L0,862 Z" fill="rgba(2, 8, 18, 0.72)" stroke="rgba(0, 240, 255, 0.22)" stroke-width="1"/>
+        <path d="M1440,42 L1408,240 L1408,660 L1440,862 Z" fill="rgba(2, 8, 18, 0.72)" stroke="rgba(0, 240, 255, 0.22)" stroke-width="1"/>
+        <!-- Pitch / Roll Horizon Tick Marks (Left & Right) -->
+        <g stroke="rgba(0, 240, 255, 0.28)" stroke-width="1.2">
+          <line x1="44" y1="300" x2="68" y2="300" />
+          <line x1="44" y1="375" x2="60" y2="375" />
+          <line x1="44" y1="450" x2="78" y2="450" />
+          <line x1="44" y1="525" x2="60" y2="525" />
+          <line x1="44" y1="600" x2="68" y2="600" />
+
+          <line x1="1396" y1="300" x2="1372" y2="300" />
+          <line x1="1396" y1="375" x2="1380" y2="375" />
+          <line x1="1396" y1="450" x2="1362" y2="450" />
+          <line x1="1396" y1="525" x2="1380" y2="525" />
+          <line x1="1396" y1="600" x2="1372" y2="600" />
+        </g>
+      </g>
+    </svg>
+
+    <!-- Background Rotating Holographic Arc-Reactor Rings (Center-Behind HUD) -->
+    <div id="parallax-rings" class="absolute inset-0 flex items-center justify-center opacity-15 sm:opacity-20 transition-transform duration-150 ease-out">
+      <svg class="w-[310px] h-[310px] sm:w-[620px] sm:h-[620px] md:w-[780px] md:h-[780px]" viewBox="0 0 400 400">
+        <circle cx="200" cy="200" r="185" fill="none" stroke="#00f0ff" stroke-width="0.8" stroke-dasharray="14 8 4 8" class="ring-spin-cw" style="transform-origin: 200px 200px;" />
+        <circle cx="200" cy="200" r="158" fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="40 20 6 20" class="ring-spin-ccw" style="transform-origin: 200px 200px;" />
+        <circle cx="200" cy="200" r="128" fill="none" stroke="#00f0ff" stroke-width="0.6" stroke-dasharray="3 9" />
+      </svg>
+    </div>
+  </div>
+
+  <!-- TOMATO SPLAT ON HELMET VISOR OVERLAY -->
+  <div id="tomato-overlay" class="fixed inset-0 pointer-events-none z-50 hidden overflow-hidden">
+    <!-- Red Helmet Visor Alert Flash -->
+    <div id="red-flash" class="absolute inset-0 bg-rose-600/30 transition-opacity duration-300 opacity-0"></div>
+
+    <!-- Visor Impact Warning Banner -->
+    <div id="visor-alert-banner" class="hidden absolute top-12 sm:top-16 left-1/2 -translate-x-1/2 w-[90%] max-w-md text-center px-3 sm:px-5 py-2 rounded-lg bg-rose-950/95 border border-rose-500 text-rose-200 font-hud text-[10px] sm:text-sm tracking-wider sm:tracking-widest uppercase shadow-[0_0_25px_rgba(244,63,94,0.65)]">
+      ⚠️ VISOR IMPACT DETECTED • ENGAGING WIPERS
+    </div>
+
+    <!-- Flying Whole Tomato -->
+    <div id="flying-tomato" class="absolute left-1/2 top-1/2 w-28 h-28 sm:w-36 sm:h-36 hidden">
+      <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-2xl">
+        <defs>
+          <radialGradient id="tomatoGrad" cx="35%" cy="30%" r="65%">
+            <stop offset="0%" stop-color="#ff6b6b" />
+            <stop offset="50%" stop-color="#ef233c" />
+            <stop offset="100%" stop-color="#9b0000" />
+          </radialGradient>
+        </defs>
+        <ellipse cx="60" cy="65" rx="48" ry="42" fill="url(#tomatoGrad)" />
+        <ellipse cx="42" cy="48" rx="12" ry="6" transform="rotate(-25 42 48)" fill="rgba(255,255,255,0.45)" />
+        <path d="M60 26 C55 12, 65 10, 62 25 C72 16, 85 20, 74 30 C88 32, 85 40, 70 35 C74 46, 63 48, 60 36 C55 48, 44 45, 50 35 C35 39, 34 30, 48 29 C38 19, 50 15, 60 26 Z" fill="#15803d" />
+      </svg>
+    </div>
+
+    <!-- Giant Juicy Tomato Splat on Visor -->
+    <div id="splat-graphic" class="absolute left-1/2 top-1/2 w-[260px] sm:w-[420px] md:w-[460px] h-[260px] sm:h-[420px] md:h-[460px] hidden">
+      <svg viewBox="0 0 400 400" class="w-full h-full drop-shadow-[0_18px_28px_rgba(127,29,29,0.75)]">
+        <defs>
+          <radialGradient id="splatCore" cx="45%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="#f87171" />
+            <stop offset="35%" stop-color="#dc2626" />
+            <stop offset="85%" stop-color="#991b1b" />
+            <stop offset="100%" stop-color="#7f1d1d" />
+          </radialGradient>
+        </defs>
+        <path d="M195,75 C215,40 245,75 235,105 C265,95 315,65 325,90 C335,115 280,135 275,155 C315,155 365,165 360,190 C355,215 300,205 280,220 C310,245 345,290 320,310 C295,330 265,275 245,265 C245,305 250,360 220,365 C190,370 195,305 180,280 C155,310 120,350 95,330 C70,310 120,265 130,240 C95,245 45,255 40,225 C35,195 95,195 115,180 C85,155 50,115 75,95 C100,75 135,120 155,130 C150,95 175,110 195,75 Z" fill="url(#splatCore)" />
+        <circle cx="65" cy="60" r="11" fill="#dc2626" />
+        <circle cx="345" cy="125" r="14" fill="#b91c1c" />
+        <circle cx="350" cy="260" r="10" fill="#dc2626" />
+        <circle cx="70" cy="295" r="13" fill="#b91c1c" />
+        <circle cx="150" cy="45" r="8" fill="#ef4444" />
+        <circle cx="285" cy="345" r="9" fill="#991b1b" />
+        <ellipse cx="165" cy="165" rx="6" ry="3.5" transform="rotate(30 165 165)" fill="#fde047" />
+        <ellipse cx="235" cy="155" rx="6" ry="3.5" transform="rotate(-20 235 155)" fill="#fef08a" />
+        <ellipse cx="215" cy="230" rx="6.5" ry="3.5" transform="rotate(45 215 230)" fill="#fde047" />
+        <ellipse cx="155" cy="220" rx="6" ry="3.5" transform="rotate(-40 155 220)" fill="#fef08a" />
+        <ellipse cx="195" cy="195" rx="5.5" ry="3" transform="rotate(15 195 195)" fill="#fde047" />
+        <path class="drip-anim" d="M135,245 Q140,295 134,325 Q128,295 135,245 Z" fill="#b91c1c" />
+        <path class="drip-anim" d="M250,260 Q257,315 250,350 Q243,315 250,260 Z" fill="#991b1b" />
+        <path class="drip-anim" d="M192,275 Q198,335 191,375 Q184,335 192,275 Z" fill="#dc2626" />
+        <path d="M198,185 L182,172 L195,180 L205,166 L203,182 L218,178 L204,188 L212,202 L199,190 L186,200 Z" fill="#166534" />
+      </svg>
+      <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+        <span class="font-hud font-black text-3xl sm:text-5xl text-white tracking-wider drop-shadow-[0_4px_10px_rgba(0,0,0,0.9)] -rotate-6">
+          SPLAT! 🍅
+        </span>
+        <span class="mt-1 px-2.5 sm:px-3 py-0.5 rounded bg-black/80 border border-amber-400/50 text-amber-300 font-mono-tech text-[10px] sm:text-sm font-bold uppercase tracking-widest">
+          VISOR OBSTRUCTED
+        </span>
+      </div>
+    </div>
+
+    <!-- Cyan Holographic Visor Wiper Sweep -->
+    <div id="visor-wiper" class="hidden absolute top-0 bottom-0 w-16 bg-gradient-to-r from-transparent via-cyan-300/60 to-transparent blur-sm"></div>
+  </div>
+
+  <!-- SHARE CERTIFICATE MODAL (Mobile-Friendly Bottom/Center Sheet) -->
+  <div id="share-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/85 backdrop-blur-md p-3 sm:p-4 overflow-y-auto">
+    <div class="hud-panel hud-brackets rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 sm:space-y-5 relative my-auto">
+      <div class="flex items-center justify-between border-b border-cyan-500/25 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-cyan-400">📡</span>
+          <h3 class="font-hud font-bold text-sm sm:text-base text-cyan-300 tracking-wider uppercase">Transmit Credential</h3>
+        </div>
+        <button id="close-share-modal" type="button" class="touch-target min-w-[44px] flex items-center justify-center text-slate-400 hover:text-white text-2xl leading-none cursor-pointer rounded-lg active:bg-slate-800">&times;</button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Share your verified <strong class="text-amber-300">Hornbill Myanmar</strong> Application Layer Protocols certificate (Instructed by <strong class="text-cyan-300">Mr. Tin Htoo Zaw</strong>) with your network:
+      </p>
+
+      <!-- Shareable Text Box -->
+      <div class="space-y-1.5">
+        <label class="text-[11px] font-mono-tech uppercase tracking-wider text-cyan-400">Achievement Broadcast Message</label>
+        <textarea id="share-message-box" rows="3" readonly class="w-full p-3 rounded-xl bg-slate-950/90 border border-cyan-500/30 text-xs text-slate-200 font-mono-tech focus:outline-none resize-none"></textarea>
+      </div>
+
+      <!-- Copy & Native Device Share (48px+ Mobile Touch Targets) -->
+      <div class="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-2.5">
+        <button id="copy-share-btn" type="button" class="touch-target py-3 px-3 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 active:bg-cyan-500/40 border border-cyan-400/50 text-cyan-200 font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-1.5">
+          <span>📋</span>
+          <span id="copy-share-label">Copy Text & ID</span>
+        </button>
+        <button id="native-share-file-btn" type="button" class="touch-target py-3 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 active:bg-amber-500/40 border border-amber-400/50 text-amber-200 font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-1.5">
+          <span>📤</span>
+          <span>Share Image File</span>
+        </button>
+      </div>
+
+      <!-- Social Platform Quick Launch Links -->
+      <div class="pt-2 border-t border-cyan-500/20">
+        <div class="text-[11px] font-mono-tech uppercase tracking-wider text-slate-400 mb-2.5">Direct Social Uplink</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-semibold">
+          <a id="share-linkedin" href="#" target="_blank" rel="noopener noreferrer" class="touch-target flex items-center justify-center py-2.5 rounded-xl bg-[#0a66c2]/25 hover:bg-[#0a66c2]/40 active:bg-[#0a66c2]/50 border border-[#0a66c2]/60 text-sky-200 text-center transition">
+            LinkedIn
+          </a>
+          <a id="share-x" href="#" target="_blank" rel="noopener noreferrer" class="touch-target flex items-center justify-center py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 border border-slate-600 text-white text-center transition">
+            X / Twitter
+          </a>
+          <a id="share-facebook" href="#" target="_blank" rel="noopener noreferrer" class="touch-target flex items-center justify-center py-2.5 rounded-xl bg-[#1877f2]/25 hover:bg-[#1877f2]/40 active:bg-[#1877f2]/50 border border-[#1877f2]/60 text-blue-200 text-center transition">
+            Facebook
+          </a>
+          <a id="share-telegram" href="#" target="_blank" rel="noopener noreferrer" class="touch-target flex items-center justify-center py-2.5 rounded-xl bg-[#229ed9]/25 hover:bg-[#229ed9]/40 active:bg-[#229ed9]/50 border border-[#229ed9]/60 text-cyan-200 text-center transition">
+            Telegram
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN INTERACTIVE HUD WORKSPACE (100dvh + Mobile Safe-Area Scrollable)  -->
+  <!-- ===================================================================== -->
+  <div id="app-wrapper" class="relative z-20 min-h-[100dvh] flex flex-col justify-between max-w-6xl mx-auto px-3.5 py-3 sm:px-8 sm:py-6">
+
+    <!-- TOP J.A.R.V.I.S. HELMET STATUS BAR -->
+    <header class="flex items-center justify-between gap-2.5 pb-2.5 sm:pb-3 border-b border-cyan-500/25">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <!-- Arc-Reactor Style Hornbill Emblem -->
+        <div class="relative w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-full bg-slate-950 border-2 border-cyan-400 shadow-[0_0_18px_rgba(0,240,255,0.45)] flex items-center justify-center">
+          <div class="absolute inset-1 rounded-full border border-dashed border-amber-400/70 ring-spin-cw"></div>
+          <svg class="w-6 h-6 sm:w-7 sm:h-7 text-amber-400 relative z-10" viewBox="0 0 36 36" fill="none">
+            <path d="M8 22C8 14 14 9 21 9C24 9 27 10.5 30 13C26 13.5 23 15 21 17C24 17 27 18 29 19.5C24 21.5 19 22 15 21L11 27L8 22Z" fill="currentColor"/>
+            <path d="M18 7C21 6.5 25 7.5 27.5 9.5C24.5 9.5 21.5 9 18 7Z" fill="#00f0ff"/>
+            <circle cx="17" cy="14" r="1.5" fill="#02060d"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-hud font-extrabold text-sm sm:text-xl tracking-wider text-cyan-300 uppercase truncate">J.A.R.V.I.S. HUD</span>
+            <span class="hidden sm:inline-block font-mono-tech text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-400/40 shrink-0">
+              MARK VII • OSI-L7
+            </span>
+          </div>
+          <p id="jarvis-voice-line" class="font-mono-tech text-[10px] sm:text-xs text-amber-300/90 truncate max-w-[195px] xs:max-w-[240px] sm:max-w-md">
+            &gt; SYSTEM ONLINE. READY.
+          </p>
+        </div>
+      </div>
+
+      <!-- Live Telemetry & Audio/Voice Controls -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden md:flex items-center gap-3 px-3 py-1.5 rounded-lg bg-slate-950/80 border border-cyan-500/25 font-mono-tech text-[11px] text-cyan-300">
+          <span>ARMOR: <strong id="armor-integrity" class="text-emerald-400">100%</strong></span>
+          <span class="text-slate-600">|</span>
+          <span>BANK: <strong class="text-amber-300">30 PROTOCOLS</strong></span>
+        </div>
+
+        <button id="sound-toggle" type="button" class="touch-target min-w-[48px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-950/90 hover:bg-cyan-950/60 active:bg-cyan-900/70 border border-cyan-500/40 font-mono-tech text-xs font-semibold text-cyan-300 transition cursor-pointer" title="Toggle J.A.R.V.I.S. Audio & Voice">
+          <span id="sound-icon" class="text-base">🔊</span>
+          <span id="sound-label" class="hidden sm:inline">AUDIO + AI VOICE</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- SCREEN 1: START / SUIT INITIALIZATION SCREEN              -->
+    <!-- ========================================================= -->
+    <main id="start-screen" class="my-auto py-4 sm:py-6">
+      <div class="hud-panel hud-brackets rounded-2xl sm:rounded-3xl p-4 sm:p-8 lg:p-10 relative overflow-hidden">
+        <div class="grid lg:grid-cols-12 gap-6 sm:gap-8 items-center relative z-10">
+          <!-- Left Column: Suit Boot & Cadet Registration -->
+          <div class="lg:col-span-7 space-y-4 sm:space-y-5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/40 text-cyan-300 font-mono-tech text-[10px] sm:text-xs font-semibold tracking-wider">
+              <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping shrink-0"></span>
+              <span>FIRST-PERSON VISOR INITIALIZED</span>
+            </div>
+
+            <h1 class="text-[22px] sm:text-4xl lg:text-[42px] font-black tracking-wide text-white leading-tight uppercase">
+              Application Layer <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-sky-400 to-amber-300">Protocol Suit</span>
+            </h1>
+
+            <p class="text-slate-300 text-xs sm:text-base leading-relaxed">
+              Welcome to the visor HUD, Cadet. Analyze live network packets and lock onto the exact <strong>OSI Layer 7 Protocol</strong> across <strong>30 real-world scenarios</strong>.
+              <span class="text-rose-400 font-semibold">Warning:</span> Misfiring launches a high-velocity tomato directly onto your helmet glass! 🍅
+            </p>
+
+            <!-- Cadet Name & Mission Length Form -->
+            <form id="start-form" class="space-y-4 pt-1">
+              <div>
+                <label for="player-name" class="block font-mono-tech text-[11px] sm:text-xs font-bold uppercase tracking-wider text-cyan-300 mb-1.5 sm:mb-2">
+                  Cadet Callsign / Full Name (On Certificate)
+                </label>
+                <div class="relative">
+                  <input
+                    type="text"
+                    id="player-name"
+                    required
+                    maxlength="42"
+                    autocomplete="name"
+                    placeholder="e.g., Aung Kyaw Moe"
+                    class="touch-target w-full px-4 py-3 sm:py-3.5 pr-16 rounded-xl bg-slate-950/90 border border-cyan-500/40 focus:border-cyan-300 focus:ring-2 focus:ring-cyan-400/30 outline-none text-white placeholder-slate-500 font-mono-tech transition"
+                  />
+                  <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-cyan-400 font-mono-tech text-[11px] pointer-events-none">[ID_REQ]</span>
+                </div>
+                <p id="name-error" class="hidden text-rose-400 text-xs mt-1.5 font-mono-tech">! ERROR: Enter your name to initialize HUD credentials.</p>
+              </div>
+
+              <!-- Mission Length Selector (10, 20, or All 30 Scenarios - 48px+ Touch Targets) -->
+              <div>
+                <label class="block font-mono-tech text-[11px] sm:text-xs font-bold uppercase tracking-wider text-amber-300 mb-1.5 sm:mb-2">
+                  Select Mission Simulation Length
+                </label>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5" id="mode-selector">
+                  <button type="button" data-count="10" class="mode-btn touch-target p-3 rounded-xl bg-slate-950/90 border border-slate-700 hover:border-cyan-400 active:border-cyan-300 text-left transition cursor-pointer flex sm:block items-center justify-between">
+                    <div class="font-hud font-bold text-xs sm:text-sm text-white">RECON</div>
+                    <div class="font-mono-tech text-[11px] text-cyan-300 sm:mt-0.5">10 Scenarios</div>
+                  </button>
+                  <button type="button" data-count="20" class="mode-btn touch-target p-3 rounded-xl bg-slate-950/90 border border-slate-700 hover:border-cyan-400 active:border-cyan-300 text-left transition cursor-pointer flex sm:block items-center justify-between">
+                    <div class="font-hud font-bold text-xs sm:text-sm text-white">PATROL</div>
+                    <div class="font-mono-tech text-[11px] text-amber-300 sm:mt-0.5">20 Scenarios</div>
+                  </button>
+                  <button type="button" data-count="30" class="mode-btn touch-target p-3 rounded-xl bg-cyan-950/70 border-2 border-cyan-400 text-left transition cursor-pointer shadow-[0_0_15px_rgba(0,240,255,0.2)] flex sm:block items-center justify-between">
+                    <div class="font-hud font-bold text-xs sm:text-sm text-cyan-300">FULL GAUNTLET</div>
+                    <div class="font-mono-tech text-[11px] text-emerald-300 sm:mt-0.5">All 30 Scenarios</div>
+                  </button>
+                </div>
+              </div>
+
+              <div class="pt-1">
+                <button
+                  type="submit"
+                  class="touch-target w-full py-3.5 sm:py-4 px-6 rounded-xl bg-gradient-to-r from-cyan-500 via-sky-500 to-amber-500 hover:from-cyan-400 hover:to-amber-400 active:scale-[0.99] text-slate-950 font-hud font-extrabold text-sm sm:text-base tracking-wider uppercase shadow-[0_0_25px_rgba(0,240,255,0.35)] transition cursor-pointer flex items-center justify-center gap-2.5"
+                >
+                  <span>ENGAGE HELMET VISOR</span>
+                  <span>⚡</span>
+                </button>
+              </div>
+            </form>
+
+            <!-- Instructor & Org Credit -->
+            <div class="pt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 font-mono-tech text-[11px] sm:text-xs text-slate-400 border-t border-cyan-500/20">
+              <div class="flex items-center gap-1.5">
+                <span class="text-amber-400">🏛️</span>
+                <span>ORG: <strong class="text-cyan-200">Hornbill Myanmar</strong></span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-cyan-400">👨‍🏫</span>
+                <span>INSTRUCTOR: <strong class="text-amber-300">Mr. Tin Htoo Zaw</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Live Holographic Protocol Matrix -->
+          <div class="lg:col-span-5">
+            <div class="rounded-2xl bg-slate-950/85 border border-cyan-500/30 p-4 sm:p-5 space-y-3.5 sm:space-y-4">
+              <div class="flex items-center justify-between border-b border-cyan-500/20 pb-2">
+                <span class="font-hud text-[11px] sm:text-xs font-bold uppercase tracking-wider text-cyan-300">30-Protocol Database</span>
+                <span class="font-mono-tech text-[10px] sm:text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">VERIFIED</span>
+              </div>
+
+              <div class="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-2 font-mono-tech text-[11px]">
+                <div class="p-2 rounded-lg bg-slate-900/90 border border-cyan-500/20 flex justify-between gap-2">
+                  <span class="text-cyan-300 font-bold truncate">HTTP/3 • HTTPS</span>
+                  <span class="text-slate-400 shrink-0">443</span>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-900/90 border border-cyan-500/20 flex justify-between gap-2">
+                  <span class="text-amber-300 font-bold truncate">DNS • DoH/DoT</span>
+                  <span class="text-slate-400 shrink-0">53/853</span>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-900/90 border border-cyan-500/20 flex justify-between gap-2">
+                  <span class="text-emerald-300 font-bold truncate">SSH • SFTP</span>
+                  <span class="text-slate-400 shrink-0">22</span>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-900/90 border border-cyan-500/20 flex justify-between gap-2">
+                  <span class="text-purple-300 font-bold truncate">LDAP • Kerberos</span>
+                  <span class="text-slate-400 shrink-0">389/88</span>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-900/90 border border-cyan-500/20 flex justify-between gap-2">
+                  <span class="text-rose-300 font-bold truncate">SMTP•IMAP•POP3</span>
+                  <span class="text-slate-400 shrink-0">25/993</span>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-900/90 border border-cyan-500/20 flex justify-between gap-2">
+                  <span class="text-sky-300 font-bold truncate">SMB • NFS • RDP</span>
+                  <span class="text-slate-400 shrink-0">445/3389</span>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-900/90 border border-cyan-500/20 flex justify-between gap-2">
+                  <span class="text-teal-300 font-bold truncate">MQTT • CoAP</span>
+                  <span class="text-slate-400 shrink-0">1883/5683</span>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-900/90 border border-cyan-500/20 flex justify-between gap-2">
+                  <span class="text-orange-300 font-bold truncate">BGP • RADIUS</span>
+                  <span class="text-slate-400 shrink-0">179/1812</span>
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-rose-950/40 border border-rose-500/35 flex items-center gap-3">
+                <span class="text-xl sm:text-2xl shrink-0">🍅</span>
+                <p class="text-[11px] sm:text-xs text-slate-300 leading-relaxed">
+                  <strong class="text-rose-300 font-hud">VISOR HAZARD:</strong> Wrong selections launch a tomato onto your visor glass before laser wipers clear your HUD!
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- SCREEN 2: FIRST-PERSON HUD GAMEPLAY SCREEN                -->
+    <!-- ========================================================= -->
+    <main id="game-screen" class="hidden my-auto py-2.5 sm:py-3 space-y-3 sm:space-y-4">
+      <!-- Top Tactical Telemetry Strip -->
+      <div class="hud-panel rounded-2xl p-3 sm:px-6 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-cyan-500/15 border border-cyan-400/50 flex items-center justify-center font-hud font-bold text-cyan-300 text-xs sm:text-sm shrink-0">
+            <span id="q-current">1</span>/<span id="q-total">30</span>
+          </div>
+          <div>
+            <p class="font-mono-tech text-[10px] sm:text-[11px] text-cyan-400 uppercase tracking-wider font-bold">Packet Scan</p>
+            <div class="w-28 xs:w-36 sm:w-56 h-2 sm:h-2.5 bg-slate-900 border border-cyan-500/30 rounded-full overflow-hidden mt-1">
+              <div id="progress-bar" class="h-full bg-gradient-to-r from-cyan-400 via-sky-400 to-amber-400 rounded-full transition-all duration-500" style="width: 5%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-4 font-mono-tech">
+          <!-- Streak Badge -->
+          <div class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-400/35 flex items-center gap-1">
+            <span class="text-xs sm:text-sm">🔥</span>
+            <span class="text-xs text-slate-300 hidden md:inline">STREAK:</span>
+            <span id="streak-display" class="font-bold text-amber-300 text-xs sm:text-sm">0</span>
+          </div>
+
+          <!-- Visor Tomato Hits Counter -->
+          <div class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/35 flex items-center gap-1" title="Tomatoes Splatted on Visor">
+            <span class="text-xs sm:text-sm">🍅</span>
+            <span class="text-xs text-slate-300 hidden md:inline">HITS:</span>
+            <span id="tomato-count" class="font-bold text-rose-400 text-xs sm:text-sm">0</span>
+          </div>
+
+          <!-- Score Display -->
+          <div class="px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/35 flex items-center gap-1">
+            <span class="text-[11px] sm:text-xs text-slate-300">PTS:</span>
+            <span id="score-display" class="font-hud font-bold text-emerald-300 text-xs sm:text-base">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Holographic Target Analyzer Card -->
+      <div id="scenario-card" class="hud-panel hud-brackets rounded-2xl sm:rounded-3xl p-4 sm:p-8 relative overflow-hidden transition-all">
+        <!-- Category & Cadet Callsign -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-4 font-mono-tech">
+          <span id="scenario-tag" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-[10px] sm:text-xs font-bold uppercase tracking-wider">
+            🌐 LAYER-7 SCAN
+          </span>
+          <span class="text-[11px] sm:text-xs text-slate-400 truncate max-w-[160px] sm:max-w-xs">
+            PILOT: <strong id="hud-player-name" class="text-amber-300">CADET</strong>
+          </span>
+        </div>
+
+        <!-- Scenario Prompt Box -->
+        <div class="rounded-2xl bg-slate-950/90 border border-cyan-500/25 p-4 sm:p-6 mb-4 sm:mb-5 relative">
+          <div class="flex items-start gap-3 sm:gap-4">
+            <div id="scenario-icon" class="w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-cyan-500/10 border border-cyan-400/40 flex items-center justify-center text-xl sm:text-3xl shrink-0 shadow-[0_0_15px_rgba(0,240,255,0.2)]">
+              💻
+            </div>
+            <div class="space-y-1.5 sm:space-y-2 min-w-0">
+              <h2 id="scenario-title" class="text-sm sm:text-xl font-bold text-cyan-100 tracking-wide leading-snug">
+                Scenario Title
+              </h2>
+              <p id="scenario-desc" class="text-slate-300 text-xs sm:text-base leading-relaxed">
+                Scenario description goes here...
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Targeting Lock-On Protocol Options (Single Column on Mobile, 2 Columns on Desktop) -->
+        <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-4">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Instant J.A.R.V.I.S. Diagnostic Readout Drawer -->
+        <div id="feedback-box" class="hidden mt-4 sm:mt-5 rounded-2xl p-4 sm:p-5 border transition-all">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="feedback-badge" class="font-hud text-xs sm:text-base font-extrabold leading-snug"></span>
+                <span id="protocol-meta" class="font-mono-tech text-[11px] sm:text-xs px-2.5 py-0.5 rounded bg-slate-950 text-cyan-300 border border-cyan-500/40"></span>
+              </div>
+              <p id="feedback-explanation" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+            </div>
+
+            <button
+              id="next-btn"
+              type="button"
+              class="touch-target w-full sm:w-auto shrink-0 px-6 py-3.5 rounded-xl bg-gradient-to-r from-cyan-400 to-amber-400 hover:from-cyan-300 hover:to-amber-300 active:scale-[0.98] text-slate-950 font-hud font-extrabold text-xs sm:text-sm tracking-wider uppercase shadow-lg transition cursor-pointer flex items-center justify-center gap-2"
+            >
+              <span id="next-btn-text">NEXT TARGET</span>
+              <span>➔</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- SCREEN 3: COMPLETION & DOWNLOADABLE / SHAREABLE CERT      -->
+    <!-- ========================================================= -->
+    <main id="result-screen" class="hidden my-auto py-3 sm:py-4 space-y-5 sm:space-y-6">
+      <!-- Mission Debrief Banner -->
+      <div class="hud-panel hud-brackets rounded-2xl sm:rounded-3xl p-5 sm:p-8 text-center space-y-4">
+        <div class="inline-flex items-center gap-2 px-3 sm:px-4 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-mono-tech text-[10px] sm:text-xs font-bold uppercase tracking-widest">
+          <span>🏆</span>
+          <span>SIMULATION COMPLETE • UNLOCKED</span>
+        </div>
+
+        <h2 class="text-xl sm:text-4xl font-black text-white uppercase tracking-wide leading-tight">
+          Outstanding Work, <span id="result-player-name" class="text-amber-300 break-words">Cadet</span>!
+        </h2>
+        <p id="result-rank-msg" class="text-slate-300 text-xs sm:text-base max-w-2xl mx-auto leading-relaxed">
+          You have completed the OSI Application Layer Protocols simulation at Hornbill Myanmar.
+        </p>
+
+        <!-- Stats Row -->
+        <div class="grid grid-cols-3 gap-2 sm:gap-5 max-w-xl mx-auto pt-1 font-mono-tech">
+          <div class="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl bg-slate-950/90 border border-cyan-500/30">
+            <div class="text-[10px] sm:text-[11px] text-cyan-400 uppercase">Score</div>
+            <div id="final-score" class="text-base sm:text-2xl font-hud font-extrabold text-emerald-400 mt-0.5">0</div>
+          </div>
+          <div class="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl bg-slate-950/90 border border-cyan-500/30">
+            <div class="text-[10px] sm:text-[11px] text-cyan-400 uppercase">Accuracy</div>
+            <div id="final-accuracy" class="text-base sm:text-2xl font-hud font-extrabold text-cyan-300 mt-0.5">0%</div>
+          </div>
+          <div class="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl bg-slate-950/90 border border-cyan-500/30">
+            <div class="text-[10px] sm:text-[11px] text-cyan-400 uppercase">Hits</div>
+            <div id="final-tomatoes" class="text-base sm:text-2xl font-hud font-extrabold text-rose-400 mt-0.5">0 🍅</div>
+          </div>
+        </div>
+
+        <!-- Download, Share & Replay Action Bar (Full-Width Stack on Mobile, Flex on Desktop) -->
+        <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center justify-center gap-2.5 sm:gap-3 pt-2">
+          <button
+            id="download-cert-btn"
+            type="button"
+            class="touch-target w-full sm:w-auto px-5 py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 active:scale-[0.98] text-slate-950 font-hud font-extrabold text-xs sm:text-sm tracking-wider uppercase shadow-[0_0_20px_rgba(251,191,36,0.35)] transition cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span>⬇️</span>
+            <span>Download PNG</span>
+          </button>
+
+          <button
+            id="share-cert-btn"
+            type="button"
+            class="touch-target w-full sm:w-auto px-5 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 active:scale-[0.98] text-white font-hud font-extrabold text-xs sm:text-sm tracking-wider uppercase shadow-[0_0_20px_rgba(0,240,255,0.35)] transition cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span>🚀</span>
+            <span>Share Certificate</span>
+          </button>
+
+          <div class="grid grid-cols-2 sm:flex gap-2.5 sm:gap-3">
+            <button
+              id="print-cert-btn"
+              type="button"
+              class="touch-target px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-700 border border-cyan-500/40 text-cyan-200 font-mono-tech font-semibold text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <span>🖨️</span>
+              <span>Print / PDF</span>
+            </button>
+
+            <button
+              id="play-again-btn"
+              type="button"
+              class="touch-target px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-700 border border-amber-500/40 text-amber-300 font-mono-tech font-semibold text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <span>🔄</span>
+              <span>New Mission</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- OFFICIAL PRINTABLE CERTIFICATE (Mobile-Scaled Container + 1600x1130 PNG Export) -->
+      <div id="certificate-printable" class="cert-paper rounded-2xl p-2 sm:p-5 shadow-2xl max-w-4xl mx-auto border-[3px] sm:border-4 border-amber-600/85 overflow-hidden">
+        <div class="border-2 border-amber-700/60 rounded-xl p-4 sm:p-10 lg:p-12 relative overflow-hidden">
+          <!-- Corner Flourishes -->
+          <div class="absolute top-2 left-2 sm:top-3 sm:left-3 w-5 h-5 sm:w-8 sm:h-8 border-t-[3px] border-l-[3px] sm:border-t-4 sm:border-l-4 border-amber-600"></div>
+          <div class="absolute top-2 right-2 sm:top-3 sm:right-3 w-5 h-5 sm:w-8 sm:h-8 border-t-[3px] border-r-[3px] sm:border-t-4 sm:border-r-4 border-amber-600"></div>
+          <div class="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 w-5 h-5 sm:w-8 sm:h-8 border-b-[3px] border-l-[3px] sm:border-b-4 sm:border-l-4 border-amber-600"></div>
+          <div class="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 w-5 h-5 sm:w-8 sm:h-8 border-b-[3px] border-r-[3px] sm:border-b-4 sm:border-r-4 border-amber-600"></div>
+
+          <!-- Certificate Verification ID Tag -->
+          <div class="text-right font-mono-tech text-[9px] sm:text-xs text-slate-500 mb-1">
+            CERT ID: <span id="cert-id-display" class="font-bold text-slate-700">HM-L7-2026-8842</span>
+          </div>
+
+          <!-- Header: Organization Hornbill Myanmar -->
+          <div class="text-center space-y-1.5 sm:space-y-2">
+            <div class="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-slate-900 border-2 border-amber-500 shadow-md mx-auto mb-1">
+              <svg class="w-8 h-8 sm:w-10 sm:h-10 text-amber-400" viewBox="0 0 36 36" fill="none">
+                <path d="M8 22C8 14 14 9 21 9C24 9 27 10.5 30 13C26 13.5 23 15 21 17C24 17 27 18 29 19.5C24 21.5 19 22 15 21L11 27L8 22Z" fill="currentColor"/>
+                <path d="M18 7C21 6.5 25 7.5 27.5 9.5C24.5 9.5 21.5 9 18 7Z" fill="#00f0ff"/>
+                <circle cx="17" cy="14" r="1.5" fill="#090d16"/>
+              </svg>
+            </div>
+            <div class="tracking-[0.2em] sm:tracking-[0.26em] text-[11px] sm:text-sm font-extrabold uppercase text-amber-800">
+              Hornbill Myanmar
+            </div>
+            <h3 class="font-serif-cert text-2xl sm:text-5xl font-bold text-slate-900 tracking-tight leading-tight">
+              Certificate of Achievement
+            </h3>
+            <p class="text-[10px] sm:text-sm uppercase tracking-[0.16em] sm:tracking-[0.2em] text-slate-500 font-semibold pt-0.5 sm:pt-1">
+              This is proudly presented to
+            </p>
+          </div>
+
+          <!-- Recipient Name -->
+          <div class="my-4 sm:my-7 text-center">
+            <div id="cert-student-name" class="font-serif-cert italic text-2xl sm:text-5xl font-bold text-sky-900 border-b-2 border-amber-500/70 inline-block px-4 sm:px-8 pb-1.5 sm:pb-2 break-words max-w-full">
+              Student Name
+            </div>
+          </div>
+
+          <!-- Body Citation -->
+          <div class="text-center max-w-2xl mx-auto space-y-2 sm:space-y-3 text-slate-700 text-xs sm:text-base leading-relaxed">
+            <p>
+              For successfully completing the first-person tactical simulation in
+              <strong class="text-slate-900 font-bold">OSI Application Layer Protocols</strong>
+              (<span id="cert-mission-mode">30-Scenario Gauntlet</span>)
+              with a final score of <strong id="cert-score-text" class="text-amber-800">3000 pts (100%)</strong>
+              and earning the distinction of <strong id="cert-rank-text" class="text-sky-900">Principal Protocol Architect</strong>.
+            </p>
+          </div>
+
+          <!-- Footer: Date, Gold Seal, and Instructor Mr. Tin Htoo Zaw -->
+          <div class="mt-6 sm:mt-9 pt-4 sm:pt-5 grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-6 items-end text-center">
+            <!-- Date -->
+            <div class="space-y-1 order-2 sm:order-1">
+              <div id="cert-date" class="font-semibold text-slate-800 text-xs sm:text-base border-b border-slate-400 pb-1 mx-8 sm:mx-4">
+                December 4, 2026
+              </div>
+              <div class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-500 font-semibold">Date of Issue</div>
+            </div>
+
+            <!-- Gold Foil Seal -->
+            <div class="flex flex-col items-center justify-center order-1 sm:order-2">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 p-1 shadow-lg flex items-center justify-center">
+                <div class="w-full h-full rounded-full border-2 border-dashed border-amber-100 flex flex-col items-center justify-center text-center px-1">
+                  <span class="text-[8px] sm:text-[9px] font-extrabold uppercase tracking-tighter text-slate-950 leading-none">HORNBILL</span>
+                  <span class="text-sm sm:text-base leading-none my-0.5">🏅</span>
+                  <span class="text-[7px] sm:text-[8px] font-bold uppercase tracking-tight text-slate-950 leading-none">MYANMAR</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Instructor Signature: Mr. Tin Htoo Zaw -->
+            <div class="space-y-1 order-3">
+              <div class="font-signature text-2xl sm:text-4xl text-slate-900 leading-none -mb-1">
+                Tin Htoo Zaw
+              </div>
+              <div class="font-bold text-slate-900 text-xs sm:text-base border-t border-slate-400 pt-1 mx-8 sm:mx-4">
+                Mr. Tin Htoo Zaw
+              </div>
+              <div class="text-[10px] sm:text-xs uppercase tracking-wider text-amber-800 font-bold">
+                Instructor, Hornbill Myanmar
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="pt-4 pb-2 text-center font-mono-tech text-[10px] sm:text-[11px] text-slate-500">
+      HORNBILL MYANMAR // J.A.R.V.I.S. LAYER-7 LAB • INSTRUCTOR: <span class="text-cyan-300">MR. TIN HTOO ZAW</span>
+    </footer>
+  </div>
+
+  <!-- GAME LOGIC, 30 SCENARIOS, J.A.R.V.I.S. VOICE/AUDIO & CERTIFICATE ENGINE -->
+  <script>
+    // =========================================================================
+    // 1. SYNTHESIZED J.A.R.V.I.S. AUDIO & VOICE ENGINE (Web Audio + Speech API)
+    // =========================================================================
+    const AudioFX = {
+      ctx: null,
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume();
+          }
+        } catch (e) {
+          // AudioContext blocked until interaction
+        }
+      },
+      playHudBlip() {
+        if (state.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(1250, now);
+        osc.frequency.exponentialRampToValueAtTime(1850, now + 0.045);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      },
+      playCorrect() {
+        if (state.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [587.33, 880, 1174.66].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+          gain.gain.setValueAtTime(0.11, now + idx * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.25);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.06);
+          osc.stop(now + idx * 0.06 + 0.26);
+        });
+      },
+      playTomatoSplat() {
+        if (state.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Wet splat noise burst
+        const bufferSize = this.ctx.sampleRate * 0.28;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.07));
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(420, now);
+        filter.Q.value = 1.4;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.27);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+
+        // Low thud impact
+        const sub = this.ctx.createOscillator();
+        const subGain = this.ctx.createGain();
+        sub.type = "sawtooth";
+        sub.frequency.setValueAtTime(140, now);
+        sub.frequency.exponentialRampToValueAtTime(38, now + 0.22);
+        subGain.gain.setValueAtTime(0.28, now);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+        sub.connect(subGain);
+        subGain.connect(this.ctx.destination);
+        sub.start(now);
+        sub.stop(now + 0.24);
+      },
+      playWiperSweep() {
+        if (state.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(920, now + 0.28);
+        osc.frequency.exponentialRampToValueAtTime(310, now + 0.56);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.6);
+      },
+      playVictory() {
+        if (state.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + i * 0.11);
+          gain.gain.setValueAtTime(0.14, now + i * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.45);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.11);
+          osc.stop(now + i * 0.11 + 0.46);
+        });
+      }
+    };
+
+    function setJarvisStatus(hudText, speechText = null) {
+      const line = document.getElementById("jarvis-voice-line");
+      if (line) line.textContent = `> ${hudText}`;
+      if (speechText && !state.muted && "speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(speechText);
+          utter.rate = 1.06;
+          utter.pitch = 0.95;
+          utter.volume = 0.75;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          // Ignore speech synthesis restrictions
+        }
+      }
+    }
+
+    // =========================================================================
+    // 2. 30 REAL-WORLD OSI APPLICATION LAYER SCENARIOS & GLOBAL STATE
+    // =========================================================================
+    const SCENARIOS = [
+      {
+        tag: "Name Resolution",
+        icon: "🌐",
+        title: "Human-Friendly Domain Translation",
+        description: "A user types 'hornbillmyanmar.org' into a web browser. Which Application Layer protocol translates this domain name into an IPv4 or IPv6 address?",
+        correct: "DNS",
+        options: ["DNS", "DHCP", "ARP", "ICMP"],
+        port: "UDP/TCP Port 53",
+        explanation: "Domain Name System (DNS) resolves human-readable domain names into machine-routable IP addresses."
+      },
+      {
+        tag: "Remote Administration",
+        icon: "🔐",
+        title: "Encrypted Cloud Server Shell",
+        description: "A network engineer in Yangon needs an encrypted command-line terminal to configure a Linux router remotely over an untrusted public network.",
+        correct: "SSH",
+        options: ["SSH", "Telnet", "HTTP", "SNMP"],
+        port: "TCP Port 22",
+        explanation: "Secure Shell (SSH) provides strong cryptographic authentication and encrypted remote CLI sessions, replacing insecure Telnet."
+      },
+      {
+        tag: "IP Address Automation",
+        icon: "📡",
+        title: "Zero-Touch Campus Wi-Fi Onboarding",
+        description: "Fifty students connect their laptops to the Hornbill Myanmar campus Wi-Fi and automatically receive an IP address, subnet mask, default gateway, and DNS server.",
+        correct: "DHCP",
+        options: ["DHCP", "DNS", "NTP", "BGP"],
+        port: "UDP Ports 67 & 68",
+        explanation: "Dynamic Host Configuration Protocol (DHCP) automates IP configuration parameters via the DORA (Discover, Offer, Request, Acknowledge) process."
+      },
+      {
+        tag: "Outbound Email Relay",
+        icon: "📤",
+        title: "Mail Server-to-Server Dispatch",
+        description: "An organization's mail transfer agent pushes outgoing notification emails across the internet to a recipient's mail domain.",
+        correct: "SMTP",
+        options: ["SMTP", "IMAP", "POP3", "SNMP"],
+        port: "TCP Ports 25 / 587",
+        explanation: "Simple Mail Transfer Protocol (SMTP) handles sending and relaying outbound electronic mail between servers."
+      },
+      {
+        tag: "Multi-Device Mailbox Sync",
+        icon: "📬",
+        title: "Synchronized Inbox Across Phone & Laptop",
+        description: "An instructor reads an email on their smartphone and creates folders, and those exact read states and folders immediately mirror on their desktop client.",
+        correct: "IMAP",
+        options: ["IMAP", "POP3", "SMTP", "TFTP"],
+        port: "TCP Ports 143 / 993",
+        explanation: "Internet Message Access Protocol (IMAP) keeps messages on the mail server and synchronizes flags and folder hierarchies across multiple devices."
+      },
+      {
+        tag: "Secure Web Commerce",
+        icon: "🛡️",
+        title: "Encrypted Online Banking Portal",
+        description: "A customer logs into a banking web app where TLS encryption protects session cookies, passwords, and financial transactions from eavesdropping.",
+        correct: "HTTPS",
+        options: ["HTTPS", "HTTP", "FTP", "Telnet"],
+        port: "TCP Port 443",
+        explanation: "Hypertext Transfer Protocol Secure (HTTPS) wraps HTTP traffic inside Transport Layer Security (TLS) for confidentiality and server authenticity."
+      },
+      {
+        tag: "Infrastructure Telemetry",
+        icon: "📊",
+        title: "Core Switch CPU & Interface Monitoring",
+        description: "A NOC dashboard polls enterprise routers every 60 seconds for bandwidth utilization and receives immediate trap alerts when a fiber link goes down.",
+        correct: "SNMP",
+        options: ["SNMP", "Syslog", "NTP", "LDAP"],
+        port: "UDP Ports 161 & 162",
+        explanation: "Simple Network Management Protocol (SNMP) uses Managers, Agents, MIBs, and Traps to monitor and manage network devices."
+      },
+      {
+        tag: "Clock Synchronization",
+        icon: "⏱️",
+        title: "Millisecond-Accurate Security Log Timestamps",
+        description: "To correlate firewall logs and Kerberos authentication tickets across global data centers, all servers synchronize their system clocks to atomic reference strata.",
+        correct: "NTP",
+        options: ["NTP", "SNMP", "DHCP", "PTP-HTTP"],
+        port: "UDP Port 123",
+        explanation: "Network Time Protocol (NTP) synchronizes clocks across packet-switched networks within milliseconds of UTC."
+      },
+      {
+        tag: "Encrypted File Transfer",
+        icon: "📁",
+        title: "Secure Payroll File Upload over SSH",
+        description: "An HR administrator transfers confidential CSV payroll archives to a Linux storage server using a single encrypted SSH subsystem channel.",
+        correct: "SFTP",
+        options: ["SFTP", "FTP", "TFTP", "HTTP"],
+        port: "TCP Port 22",
+        explanation: "SSH File Transfer Protocol (SFTP) runs over an encrypted SSH tunnel, protecting both credentials and file payloads without needing separate data ports."
+      },
+      {
+        tag: "Full-Duplex Web Streams",
+        icon: "⚡",
+        title: "Real-Time Stock Ticker & Live Chat",
+        description: "After an initial HTTP handshake, a browser maintains a persistent, bidirectional, low-latency TCP connection so the server can push live price updates instantly.",
+        correct: "WebSocket",
+        options: ["WebSocket", "HTTP/1.0", "POP3", "TFTP"],
+        port: "TCP Ports 80 / 443",
+        explanation: "WebSocket upgrades an HTTP connection into a persistent, full-duplex communication channel ideal for real-time apps."
+      },
+      {
+        tag: "Offline Email Download",
+        icon: "📥",
+        title: "Single-PC Mailbox Download & Delete",
+        description: "A legacy desktop mail client connects to a mail server, downloads all new messages locally for offline reading, and deletes them from the server.",
+        correct: "POP3",
+        options: ["POP3", "IMAP", "SMTP", "LDAP"],
+        port: "TCP Ports 110 / 995",
+        explanation: "Post Office Protocol version 3 (POP3) is designed for simple download-and-delete retrieval onto a single client device."
+      },
+      {
+        tag: "Dual-Channel File Transfer",
+        icon: "🗂️",
+        title: "Classic Control & Data Port File Server",
+        description: "A legacy archive server uses port 21 for user commands and opens a separate TCP channel (port 20 or passive ephemeral ports) to transfer binary files.",
+        correct: "FTP",
+        options: ["FTP", "TFTP", "SFTP", "NFS"],
+        port: "TCP Ports 21 & 20",
+        explanation: "File Transfer Protocol (FTP) separates control commands (port 21) from file data streams (port 20/passive)."
+      },
+      {
+        tag: "Lightweight Boot Firmware",
+        icon: "🔌",
+        title: "Diskless PXE Boot & Router IOS Recovery",
+        description: "A bare-metal workstation boots over the network and pulls a tiny boot image from a local server with no login authentication and minimal UDP overhead.",
+        correct: "TFTP",
+        options: ["TFTP", "SFTP", "HTTPS", "SMB"],
+        port: "UDP Port 69",
+        explanation: "Trivial File Transfer Protocol (TFTP) is an ultra-lightweight, unauthenticated UDP protocol ideal for PXE network booting and firmware recovery."
+      },
+      {
+        tag: "Enterprise Directory Lookup",
+        icon: "📇",
+        title: "Corporate Active Directory User Search",
+        description: "An internal HR portal queries Active Directory to verify an employee's organizational unit, department, email address, and group memberships.",
+        correct: "LDAP",
+        options: ["LDAP", "RADIUS", "DNS", "SNMP"],
+        port: "TCP/UDP Ports 389 / 636",
+        explanation: "Lightweight Directory Access Protocol (LDAP) queries and modifies hierarchical X.500-style directory services such as Microsoft Active Directory."
+      },
+      {
+        tag: "Ticket-Based SSO",
+        icon: "🎟️",
+        title: "Windows Domain Single Sign-On Tickets",
+        description: "After logging in once at 9:00 AM, a domain user accesses file shares and intranet apps without re-entering passwords, using encrypted Ticket-Granting Tickets.",
+        correct: "Kerberos",
+        options: ["Kerberos", "Telnet", "SNMP", "POP3"],
+        port: "TCP/UDP Port 88",
+        explanation: "Kerberos provides mutual authentication and Single Sign-On (SSO) using symmetric cryptography and time-stamped tickets."
+      },
+      {
+        tag: "Windows Network File Sharing",
+        icon: "🪟",
+        title: "Mapped Network Drive (Z:) & Shared Printers",
+        description: "Windows workstations in an office mount a shared departmental folder and send documents to a shared network printer over TCP port 445.",
+        correct: "SMB",
+        options: ["SMB", "NFS", "FTP", "RDP"],
+        port: "TCP Port 445",
+        explanation: "Server Message Block (SMB/CIFS) enables Windows file sharing, printer sharing, and authenticated inter-process communication."
+      },
+      {
+        tag: "Unix/Linux Distributed Storage",
+        icon: "🐧",
+        title: "Linux Compute Cluster Shared Mount",
+        description: "Twenty Ubuntu AI training nodes mount a central Linux storage export seamlessly into their local '/mnt/datasets' directory tree.",
+        correct: "NFS",
+        options: ["NFS", "SMB", "TFTP", "IMAP"],
+        port: "TCP/UDP Port 2049",
+        explanation: "Network File System (NFS) allows Unix/Linux systems to mount remote directories transparently as if they were local storage."
+      },
+      {
+        tag: "Graphical Remote Desktop",
+        icon: "🖥️",
+        title: "Remote Windows Server GUI Session",
+        description: "An IT administrator connects from home to view and control the full graphical desktop interface of a Windows Server in the data center.",
+        correct: "RDP",
+        options: ["RDP", "SSH", "Telnet", "SIP"],
+        port: "TCP/UDP Port 3389",
+        explanation: "Remote Desktop Protocol (RDP) transmits graphical screen updates and keyboard/mouse input over an encrypted channel."
+      },
+      {
+        tag: "Unencrypted Legacy CLI",
+        icon: "⚠️",
+        title: "Plaintext Cleartext Terminal Vulnerability",
+        description: "A security audit flags an old switch management protocol because usernames, passwords, and commands are transmitted in readable ASCII plaintext on port 23.",
+        correct: "Telnet",
+        options: ["Telnet", "SSH", "HTTPS", "Kerberos"],
+        port: "TCP Port 23",
+        explanation: "Telnet provides unencrypted virtual terminal access and is vulnerable to packet sniffing, making SSH mandatory in modern networks."
+      },
+      {
+        tag: "Centralized Event Logging",
+        icon: "📜",
+        title: "SIEM Security & Firewall Log Aggregation",
+        description: "Firewalls, switches, and Linux servers stream standardized severity-coded event messages to a central SIEM collector on UDP port 514.",
+        correct: "Syslog",
+        options: ["Syslog", "SNMP", "NTP", "WHOIS"],
+        port: "UDP Port 514 / TCP 6514",
+        explanation: "Syslog is the standard protocol for forwarding system and security log messages with facility and severity levels to a central log server."
+      },
+      {
+        tag: "Internet Backbone Routing",
+        icon: "🌍",
+        title: "ISP Autonomous System Path Exchange",
+        description: "Two Tier-1 Internet Service Providers exchange IP prefix reachability and AS-PATH policy attributes over TCP port 179 to route global internet traffic.",
+        correct: "BGP",
+        options: ["BGP", "DNS", "DHCP", "RIP-HTTP"],
+        port: "TCP Port 179",
+        explanation: "Border Gateway Protocol (BGP) is the path-vector protocol running over TCP that glues Autonomous Systems together across the global internet."
+      },
+      {
+        tag: "VoIP Call Signaling",
+        icon: "📞",
+        title: "IP Phone Call Setup, Ringing & Teardown",
+        description: "When an office employee dials an extension on their IP desk phone, which protocol sends INVITE, RINGING, and BYE messages to establish the call session?",
+        correct: "SIP",
+        options: ["SIP", "RTP", "SMTP", "MQTT"],
+        port: "TCP/UDP Ports 5060 / 5061",
+        explanation: "Session Initiation Protocol (SIP) handles signaling to initiate, modify, and terminate multimedia VoIP and video sessions."
+      },
+      {
+        tag: "Real-Time Media Streaming",
+        icon: "🎙️",
+        title: "Live Voice & Video Packet Delivery",
+        description: "Once a VoIP call is established, which protocol carries the actual sequenced, timestamped audio and video payload frames over UDP?",
+        correct: "RTP",
+        options: ["RTP", "SIP", "TCP-FTP", "LDAP"],
+        port: "Dynamic Even UDP Ports",
+        explanation: "Real-time Transport Protocol (RTP) delivers live audio and video streams with sequence numbers and timestamps to manage jitter."
+      },
+      {
+        tag: "IoT Publish-Subscribe",
+        icon: "🌡️",
+        title: "Low-Bandwidth Smart Sensor Telemetry",
+        description: "Thousands of battery-powered agricultural sensors publish temperature readings to a central broker topic ('farm/zone1/temp') over lightweight TCP.",
+        correct: "MQTT",
+        options: ["MQTT", "HTTP/1.1", "SMB", "POP3"],
+        port: "TCP Ports 1883 / 8883",
+        explanation: "Message Queuing Telemetry Transport (MQTT) is a lightweight publish/subscribe messaging protocol built for constrained IoT devices."
+      },
+      {
+        tag: "Constrained UDP IoT REST",
+        icon: "🔋",
+        title: "RESTful Micro-Controller Communication over UDP",
+        description: "Tiny 8-bit smart lightbulbs use a REST-style GET/PUT protocol running directly over UDP instead of heavy HTTP/TCP to conserve memory and battery.",
+        correct: "CoAP",
+        options: ["CoAP", "HTTPS", "SFTP", "NFS"],
+        port: "UDP Ports 5683 / 5684",
+        explanation: "Constrained Application Protocol (CoAP) brings lightweight RESTful web transfer semantics over UDP for constrained IoT nodes."
+      },
+      {
+        tag: "Next-Gen QUIC Web Transport",
+        icon: "🚀",
+        title: "Zero-RTT Multiplexed Web over UDP",
+        description: "A modern web browser loads a streaming site using QUIC over UDP, eliminating TCP head-of-line blocking and achieving 0-RTT encrypted connection resumption.",
+        correct: "HTTP/3",
+        options: ["HTTP/3", "HTTP/1.1", "Telnet", "FTP"],
+        port: "UDP Port 443 (QUIC)",
+        explanation: "HTTP/3 runs over QUIC (UDP), combining built-in TLS 1.3 encryption with independent multiplexed streams without TCP head-of-line blocking."
+      },
+      {
+        tag: "Enterprise Wi-Fi AAA",
+        icon: "🪪",
+        title: "WPA2/WPA3-Enterprise 802.1X Authentication",
+        description: "When a staff member logs into corporate Wi-Fi with their username and password, the wireless controller verifies credentials against a central AAA server.",
+        correct: "RADIUS",
+        options: ["RADIUS", "DHCP", "DNS", "TFTP"],
+        port: "UDP Ports 1812 & 1813",
+        explanation: "Remote Authentication Dial-In User Service (RADIUS) centralizes Authentication, Authorization, and Accounting (AAA) for network access."
+      },
+      {
+        tag: "Domain Ownership Lookup",
+        icon: "🔎",
+        title: "Registrar & Name Server Public Registry Query",
+        description: "A cybersecurity analyst investigates a suspicious domain to check its registrar, creation date, expiration date, and authoritative name servers.",
+        correct: "WHOIS",
+        options: ["WHOIS", "SNMP", "NTP", "ICMP"],
+        port: "TCP Port 43",
+        explanation: "WHOIS is a query-and-response protocol used to look up registered domain ownership and internet resource allocation records."
+      },
+      {
+        tag: "Encrypted DNS Privacy",
+        icon: "🕶️",
+        title: "HTTPS-Tunneled DNS Queries Against ISP Snooping",
+        description: "A privacy-focused browser wraps DNS resolution queries inside encrypted HTTPS POST/GET requests on port 443 so intermediaries cannot see visited domains.",
+        correct: "DoH",
+        options: ["DoH", "Plain DNS", "ARP", "Syslog"],
+        port: "TCP Port 443",
+        explanation: "DNS over HTTPS (DoH) encrypts DNS lookups inside standard HTTPS traffic, preventing eavesdropping and DNS manipulation."
+      },
+      {
+        tag: "Federated Instant Messaging",
+        icon: "💬",
+        title: "XML-Based Real-Time Presence & Chat",
+        description: "An open-standard enterprise chat system exchanges real-time messages and online/away presence statuses using streaming XML stanzas.",
+        correct: "XMPP",
+        options: ["XMPP", "POP3", "TFTP", "NFS"],
+        port: "TCP Ports 5222 / 5269",
+        explanation: "Extensible Messaging and Presence Protocol (XMPP) uses open XML streams for federated instant messaging and presence tracking."
+      }
+    ];
+
+    let state = {
+      playerName: "",
+      missionCount: 30,
+      questions: [],
+      currentIndex: 0,
+      score: 0,
+      streak: 0,
+      correctCount: 0,
+      tomatoHits: 0,
+      answered: false,
+      muted: false,
+      certId: "HM-L7-2026-8842",
+      certMeta: {
+        accuracy: 100,
+        rankTitle: "Principal Protocol Architect",
+        missionLabel: "30-Scenario Tactical Simulation",
+        formattedDate: ""
+      }
+    };
+
+    // =========================================================================
+    // 3. FIRST-PERSON HELMET PARALLAX (POINTER-ONLY) & MOBILE AUDIO UNLOCK
+    // =========================================================================
+    const parallaxRings = document.getElementById("parallax-rings");
+    const isTouchDevice = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+
+    if (!isTouchDevice) {
+      window.addEventListener("mousemove", (e) => {
+        const xRatio = (e.clientX / window.innerWidth - 0.5) * -22;
+        const yRatio = (e.clientY / window.innerHeight - 0.5) * -22;
+        parallaxRings.style.transform = `translate3d(${xRatio}px, ${yRatio}px, 0)`;
+      }, { passive: true });
+    }
+
+    // Unlock Web Audio API safely on first mobile touch gesture (iOS Safari / Android Chrome)
+    const unlockMobileAudio = () => {
+      AudioFX.init();
+      window.removeEventListener("touchstart", unlockMobileAudio);
+      window.removeEventListener("click", unlockMobileAudio);
+    };
+    window.addEventListener("touchstart", unlockMobileAudio, { passive: true });
+    window.addEventListener("click", unlockMobileAudio, { passive: true });
+
+    const startScreen = document.getElementById("start-screen");
+    const gameScreen = document.getElementById("game-screen");
+    const resultScreen = document.getElementById("result-screen");
+    const startForm = document.getElementById("start-form");
+    const playerNameInput = document.getElementById("player-name");
+    const nameError = document.getElementById("name-error");
+
+    const soundToggle = document.getElementById("sound-toggle");
+    const soundIcon = document.getElementById("sound-icon");
+    const soundLabel = document.getElementById("sound-label");
+
+    soundToggle.addEventListener("click", () => {
+      state.muted = !state.muted;
+      soundIcon.textContent = state.muted ? "🔇" : "🔊";
+      soundLabel.textContent = state.muted ? "VOICE MUTED" : "AUDIO + AI VOICE";
+      if (state.muted && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    });
+
+    // Mission Length Selector Buttons (10, 20, or 30 Scenarios)
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        AudioFX.playHudBlip();
+        document.querySelectorAll(".mode-btn").forEach(b => {
+          b.className = "mode-btn touch-target p-3 rounded-xl bg-slate-950/90 border border-slate-700 hover:border-cyan-400 active:border-cyan-300 text-left transition cursor-pointer flex sm:block items-center justify-between";
+        });
+        btn.className = "mode-btn touch-target p-3 rounded-xl bg-cyan-950/70 border-2 border-cyan-400 text-left transition cursor-pointer shadow-[0_0_15px_rgba(0,240,255,0.2)] flex sm:block items-center justify-between";
+        state.missionCount = parseInt(btn.dataset.count, 10);
+        setJarvisStatus(`MISSION LENGTH SET TO ${state.missionCount} SCENARIOS.`);
+      });
+    });
+
+    // Fisher-Yates Shuffle
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Start Game Submission
+    startForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nameVal = playerNameInput.value.trim();
+      if (!nameVal) {
+        nameError.classList.remove("hidden");
+        playerNameInput.focus();
+        return;
+      }
+      nameError.classList.add("hidden");
+      AudioFX.init();
+      startGame(nameVal);
+    });
+
+    function startGame(playerName) {
+      const selectedQuestions = shuffleArray(SCENARIOS)
+        .slice(0, state.missionCount)
+        .map(q => ({
+          ...q,
+          options: shuffleArray(q.options)
+        }));
+
+      state = {
+        ...state,
+        playerName,
+        questions: selectedQuestions,
+        currentIndex: 0,
+        score: 0,
+        streak: 0,
+        correctCount: 0,
+        tomatoHits: 0,
+        answered: false,
+        certId: `HM-L7-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`
+      };
+
+      document.getElementById("hud-player-name").textContent = state.playerName.toUpperCase();
+      document.getElementById("q-total").textContent = state.questions.length;
+      updateHUD();
+
+      startScreen.classList.add("hidden");
+      resultScreen.classList.add("hidden");
+      gameScreen.classList.remove("hidden");
+
+      setJarvisStatus(
+        `VISOR ENGAGED. ANALYZING ${state.questions.length} PROTOCOL SIGNATURES.`,
+        `Visor engaged, ${state.playerName}. Analyzing ${state.questions.length} protocol signatures.`
+      );
+      renderQuestion();
+    }
+
+    function updateHUD() {
+      document.getElementById("q-current").textContent = state.currentIndex + 1;
+      document.getElementById("score-display").textContent = state.score;
+      document.getElementById("streak-display").textContent = state.streak;
+      document.getElementById("tomato-count").textContent = state.tomatoHits;
+
+      const armorPct = Math.max(10, 100 - state.tomatoHits * 5);
+      const armorEl = document.getElementById("armor-integrity");
+      armorEl.textContent = `${armorPct}%`;
+      armorEl.className = armorPct > 70 ? "text-emerald-400" : armorPct > 40 ? "text-amber-300" : "text-rose-400";
+
+      const pct = ((state.currentIndex) / state.questions.length) * 100;
+      document.getElementById("progress-bar").style.width = `${Math.max(4, pct)}%`;
+    }
+
+    // =========================================================================
+    // 4. RENDER SCENARIO & HANDLE TARGETING + VISOR TOMATO SPLAT
+    // =========================================================================
+    function renderQuestion() {
+      state.answered = false;
+      const q = state.questions[state.currentIndex];
+
+      document.getElementById("scenario-tag").textContent = `🌐 ${q.tag.toUpperCase()}`;
+      document.getElementById("scenario-icon").textContent = q.icon;
+      document.getElementById("scenario-title").textContent = q.title;
+      document.getElementById("scenario-desc").textContent = q.description;
+
+      const feedbackBox = document.getElementById("feedback-box");
+      feedbackBox.classList.add("hidden");
+
+      const optionsGrid = document.getElementById("options-grid");
+      optionsGrid.innerHTML = "";
+
+      const letters = ["01", "02", "03", "04"];
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn touch-target w-full text-left p-3.5 sm:p-5 rounded-xl sm:rounded-2xl bg-slate-950/85 border border-cyan-500/30 flex items-center justify-between gap-3 cursor-pointer";
+        btn.innerHTML = `
+          <div class="flex items-center gap-3 sm:gap-3.5 min-w-0">
+            <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-cyan-950/80 border border-cyan-400/50 flex items-center justify-center font-mono-tech font-bold text-xs text-cyan-300 shrink-0">
+              ${letters[idx]}
+            </span>
+            <span class="font-hud font-bold text-xs sm:text-base text-white tracking-wide break-words">${opt}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="reticle-tag opacity-0 translate-x-2 transition-all font-mono-tech text-[10px] text-cyan-400 hidden md:inline">[LOCK]</span>
+            <span class="status-icon text-base sm:text-lg"></span>
+          </div>
+        `;
+        if (!isTouchDevice) {
+          btn.addEventListener("mouseenter", () => {
+            if (!state.answered) AudioFX.playHudBlip();
+          });
+        }
+        btn.addEventListener("click", () => handleAnswer(opt, btn));
+        optionsGrid.appendChild(btn);
+      });
+
+      updateHUD();
+      // Smooth scroll back to top on mobile when moving to next question
+      if (window.innerWidth < 640) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+
+    function handleAnswer(selectedOption, clickedBtn) {
+      if (state.answered) return;
+      state.answered = true;
+
+      const q = state.questions[state.currentIndex];
+      const isCorrect = selectedOption === q.correct;
+      const allBtns = document.querySelectorAll("#options-grid button");
+
+      allBtns.forEach(btn => {
+        btn.disabled = true;
+        const labelText = btn.querySelector(".font-hud").textContent.trim();
+        const iconSpan = btn.querySelector(".status-icon");
+
+        if (labelText === q.correct) {
+          btn.classList.remove("bg-slate-950/85", "border-cyan-500/30");
+          btn.classList.add("bg-emerald-950/90", "border-emerald-400", "ring-2", "ring-emerald-400/30");
+          iconSpan.textContent = "✅";
+        } else if (btn === clickedBtn && !isCorrect) {
+          btn.classList.remove("bg-slate-950/85", "border-cyan-500/30");
+          btn.classList.add("bg-rose-950/90", "border-rose-500", "ring-2", "ring-rose-500/30");
+          iconSpan.textContent = "🍅";
+        } else {
+          btn.classList.add("opacity-45");
+        }
+      });
+
+      const feedbackBox = document.getElementById("feedback-box");
+      const feedbackBadge = document.getElementById("feedback-badge");
+      const protocolMeta = document.getElementById("protocol-meta");
+      const feedbackExplanation = document.getElementById("feedback-explanation");
+      const nextBtnText = document.getElementById("next-btn-text");
+
+      protocolMeta.textContent = `${q.correct} // ${q.port}`;
+      feedbackExplanation.textContent = q.explanation;
+      nextBtnText.textContent = (state.currentIndex === state.questions.length - 1)
+        ? "GENERATE CERTIFICATE 🎓"
+        : "NEXT TARGET";
+
+      if (isCorrect) {
+        state.streak += 1;
+        state.correctCount += 1;
+        const bonus = (state.streak - 1) * 20;
+        state.score += (100 + bonus);
+
+        AudioFX.playCorrect();
+        setJarvisStatus(
+          `TARGET LOCKED: ${q.correct} VERIFIED (${q.port}).`,
+          "Protocol verified."
+        );
+
+        feedbackBox.className = "mt-5 rounded-2xl p-5 border bg-emerald-950/70 border-emerald-400/50 block";
+        feedbackBadge.className = "font-hud text-sm sm:text-base font-extrabold text-emerald-300";
+        feedbackBadge.textContent = bonus > 0
+          ? `🎯 TARGET VERIFIED! +${100 + bonus} PTS (🔥 ${state.streak}x STREAK)`
+          : `🎯 TARGET VERIFIED! +100 PTS`;
+      } else {
+        state.streak = 0;
+        state.tomatoHits += 1;
+
+        AudioFX.playTomatoSplat();
+        triggerTomatoThrow();
+        setJarvisStatus(
+          `ALERT: VISOR IMPACT! CORRECT PROTOCOL WAS ${q.correct}.`,
+          `Alert! Incoming tomato impact. Correct protocol is ${q.correct}.`
+        );
+
+        feedbackBox.className = "mt-5 rounded-2xl p-5 border bg-rose-950/80 border-rose-500/60 block";
+        feedbackBadge.className = "font-hud text-sm sm:text-base font-extrabold text-rose-300";
+        feedbackBadge.textContent = `🍅 VISOR SPLAT! YOU SELECTED ${selectedOption} — REQUIRED: ${q.correct}`;
+      }
+
+      updateHUD();
+      document.getElementById("progress-bar").style.width = `${((state.currentIndex + 1) / state.questions.length) * 100}%`;
+
+      // On mobile screens, ensure the feedback drawer & Next button are scrolled smoothly into view
+      if (window.innerWidth < 640) {
+        setTimeout(() => {
+          feedbackBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }, 120);
+      }
+    }
+
+    // First-Person Incoming Tomato -> Visor Splat -> Laser Wiper Clean
+    function triggerTomatoThrow() {
+      const overlay = document.getElementById("tomato-overlay");
+      const redFlash = document.getElementById("red-flash");
+      const alertBanner = document.getElementById("visor-alert-banner");
+      const flyingTomato = document.getElementById("flying-tomato");
+      const splatGraphic = document.getElementById("splat-graphic");
+      const visorWiper = document.getElementById("visor-wiper");
+      const appWrapper = document.getElementById("app-wrapper");
+
+      overlay.classList.remove("hidden");
+      flyingTomato.classList.remove("hidden", "tomato-flying");
+      splatGraphic.classList.add("hidden");
+      splatGraphic.classList.remove("splat-pop");
+      alertBanner.classList.add("hidden");
+      visorWiper.classList.add("hidden");
+      visorWiper.classList.remove("wiper-active");
+      appWrapper.classList.remove("shake-active");
+
+      void flyingTomato.offsetWidth;
+      flyingTomato.classList.add("tomato-flying");
+
+      // Impact on helmet glass
+      setTimeout(() => {
+        flyingTomato.classList.add("hidden");
+        splatGraphic.classList.remove("hidden");
+        splatGraphic.classList.add("splat-pop");
+        alertBanner.classList.remove("hidden");
+        appWrapper.classList.add("shake-active");
+        redFlash.style.opacity = "1";
+
+        setTimeout(() => {
+          redFlash.style.opacity = "0";
+        }, 380);
+      }, 230);
+
+      // Engage Holographic Laser Wiper at 1.45s
+      setTimeout(() => {
+        AudioFX.playWiperSweep();
+        visorWiper.classList.remove("hidden");
+        visorWiper.classList.add("wiper-active");
+      }, 1450);
+
+      // Clear visor cleanly at 1.95s
+      setTimeout(() => {
+        overlay.classList.add("hidden");
+        alertBanner.classList.add("hidden");
+        visorWiper.classList.add("hidden");
+        appWrapper.classList.remove("shake-active");
+      }, 1950);
+    }
+
+    document.getElementById("next-btn").addEventListener("click", () => {
+      if (state.currentIndex < state.questions.length - 1) {
+        state.currentIndex += 1;
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    });
+
+    // =========================================================================
+    // 5. COMPLETION, CERTIFICATE RENDERER, DOWNLOAD & SHARE SUITE
+    // =========================================================================
+    function getRankInfo(accuracy) {
+      if (accuracy === 100) {
+        return {
+          title: "Principal Protocol Architect (Zero-Tomato Legend)",
+          msg: "Flawless tactical execution! Zero visor impacts recorded. Complete mastery of OSI Layer 7 protocols."
+        };
+      } else if (accuracy >= 80) {
+        return {
+          title: "Senior Network Protocol Specialist",
+          msg: "Outstanding visor telemetry! You resolved enterprise network scenarios with high precision."
+        };
+      } else if (accuracy >= 60) {
+        return {
+          title: "Certified Network Operations Associate",
+          msg: "Solid mission performance! You evaded most incoming tomatoes and demonstrated strong Layer 7 command."
+        };
+      } else {
+        return {
+          title: "Junior Packet Wrangler (Visor Survivor)",
+          msg: "Mission completed! Your helmet wipers worked overtime—review the protocol ports and redeploy to boost your rank."
+        };
+      }
+    }
+
+    function showResults() {
+      AudioFX.playVictory();
+      gameScreen.classList.add("hidden");
+      resultScreen.classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      const total = state.questions.length;
+      const accuracy = Math.round((state.correctCount / total) * 100);
+      const rank = getRankInfo(accuracy);
+
+      const formattedDate = new Date().toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+      });
+
+      const missionLabel = `${total}-Scenario Tactical Simulation`;
+
+      state.certMeta = {
+        accuracy,
+        rankTitle: rank.title,
+        missionLabel,
+        formattedDate
+      };
+
+      setJarvisStatus(
+        `CREDENTIAL GENERATED FOR ${state.playerName.toUpperCase()}.`,
+        `Congratulations ${state.playerName}. Your Hornbill Myanmar certificate is ready for download and sharing.`
+      );
+
+      // Populate Summary Stats
+      document.getElementById("result-player-name").textContent = state.playerName;
+      document.getElementById("result-rank-msg").textContent = rank.msg;
+      document.getElementById("final-score").textContent = `${state.score}`;
+      document.getElementById("final-accuracy").textContent = `${accuracy}%`;
+      document.getElementById("final-tomatoes").textContent = `${state.tomatoHits} 🍅`;
+
+      // Populate Official Certificate DOM
+      document.getElementById("cert-id-display").textContent = state.certId;
+      document.getElementById("cert-student-name").textContent = state.playerName;
+      document.getElementById("cert-mission-mode").textContent = missionLabel;
+      document.getElementById("cert-score-text").textContent = `${state.score} pts (${accuracy}%)`;
+      document.getElementById("cert-rank-text").textContent = rank.title;
+      document.getElementById("cert-date").textContent = formattedDate;
+    }
+
+    // Generate High-Resolution 1600x1130 Certificate Canvas
+    function buildCertificateCanvas() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1600;
+      canvas.height = 1130;
+      const ctx = canvas.getContext("2d");
+
+      // Warm Ivory Certificate Paper
+      ctx.fillStyle = "#fffdf7";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Subtle Guilloche Dot Matrix
+      ctx.fillStyle = "rgba(180, 134, 45, 0.08)";
+      for (let x = 40; x < canvas.width; x += 32) {
+        for (let y = 40; y < canvas.height; y += 32) {
+          ctx.beginPath();
+          ctx.arc(x, y, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Outer & Inner Gold Borders
+      ctx.strokeStyle = "#b45309";
+      ctx.lineWidth = 14;
+      ctx.strokeRect(36, 36, canvas.width - 72, canvas.height - 72);
+
+      ctx.strokeStyle = "#d97706";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(60, 60, canvas.width - 120, canvas.height - 120);
+
+      // Corner Flourishes
+      const cornerLen = 55;
+      ctx.strokeStyle = "#92400e";
+      ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(76, 76 + cornerLen); ctx.lineTo(76, 76); ctx.lineTo(76 + cornerLen, 76); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(canvas.width - 76 - cornerLen, 76); ctx.lineTo(canvas.width - 76, 76); ctx.lineTo(canvas.width - 76, 76 + cornerLen); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(76, canvas.height - 76 - cornerLen); ctx.lineTo(76, canvas.height - 76); ctx.lineTo(76 + cornerLen, canvas.height - 76); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(canvas.width - 76 - cornerLen, canvas.height - 76); ctx.lineTo(canvas.width - 76, canvas.height - 76); ctx.lineTo(canvas.width - 76, canvas.height - 76 - cornerLen); ctx.stroke();
+
+      // Verification ID Top-Right
+      ctx.fillStyle = "#64748b";
+      ctx.font = "bold 18px 'JetBrains Mono', monospace";
+      ctx.textAlign = "right";
+      ctx.fillText(`CERT ID: ${state.certId}`, canvas.width - 95, 110);
+
+      // Top Emblem Circle
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(canvas.width / 2, 165, 52, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "bold 40px sans-serif";
+      ctx.fillText("🦅", canvas.width / 2, 180);
+
+      // Organization: HORNBILL MYANMAR
+      ctx.fillStyle = "#92400e";
+      ctx.font = "800 26px Inter, sans-serif";
+      ctx.fillText("HORNBILL MYANMAR", canvas.width / 2, 265);
+
+      // Main Title
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 68px 'Playfair Display', Georgia, serif";
+      ctx.fillText("Certificate of Achievement", canvas.width / 2, 355);
+
+      // Subtitle
+      ctx.fillStyle = "#64748b";
+      ctx.font = "600 22px Inter, sans-serif";
+      ctx.fillText("THIS IS PROUDLY PRESENTED TO", canvas.width / 2, 420);
+
+      // Recipient Name
+      ctx.fillStyle = "#0c4a6e";
+      ctx.font = "italic bold 66px 'Playfair Display', Georgia, serif";
+      ctx.fillText(state.playerName, canvas.width / 2, 520);
+
+      const nameWidth = Math.min(900, Math.max(420, ctx.measureText(state.playerName).width + 120));
+      ctx.strokeStyle = "#d97706";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo((canvas.width - nameWidth) / 2, 545);
+      ctx.lineTo((canvas.width + nameWidth) / 2, 545);
+      ctx.stroke();
+
+      // Citation Body
+      ctx.fillStyle = "#334155";
+      ctx.font = "400 25px Inter, sans-serif";
+      ctx.fillText("For successfully completing the first-person tactical simulation in", canvas.width / 2, 610);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 30px Inter, sans-serif";
+      ctx.fillText(`OSI Application Layer Protocols (${state.certMeta.missionLabel})`, canvas.width / 2, 658);
+
+      ctx.fillStyle = "#334155";
+      ctx.font = "400 24px Inter, sans-serif";
+      ctx.fillText(
+        `Final Score: ${state.score} pts (${state.certMeta.accuracy}%) • Rank: ${state.certMeta.rankTitle}`,
+        canvas.width / 2,
+        708
+      );
+
+      // Footer Columns
+      const footerY = 930;
+
+      // Left: Date
+      ctx.fillStyle = "#1e293b";
+      ctx.font = "600 24px Inter, sans-serif";
+      ctx.fillText(state.certMeta.formattedDate, 340, footerY - 15);
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(200, footerY); ctx.lineTo(480, footerY); ctx.stroke();
+      ctx.fillStyle = "#64748b";
+      ctx.font = "600 18px Inter, sans-serif";
+      ctx.fillText("DATE OF ISSUE", 340, footerY + 32);
+
+      // Center: Official Gold Seal
+      const sealGrad = ctx.createLinearGradient(730, 830, 870, 970);
+      sealGrad.addColorStop(0, "#fcd34d");
+      sealGrad.addColorStop(0.5, "#f59e0b");
+      sealGrad.addColorStop(1, "#b45309");
+      ctx.fillStyle = sealGrad;
+      ctx.beginPath();
+      ctx.arc(canvas.width / 2, 900, 68, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#fef3c7";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.arc(canvas.width / 2, 900, 56, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "800 15px Inter, sans-serif";
+      ctx.fillText("HORNBILL", canvas.width / 2, 885);
+      ctx.font = "28px sans-serif";
+      ctx.fillText("🏅", canvas.width / 2, 914);
+      ctx.font = "800 13px Inter, sans-serif";
+      ctx.fillText("MYANMAR", canvas.width / 2, 936);
+
+      // Right: Instructor Signature (Mr. Tin Htoo Zaw)
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "italic 48px 'Great Vibes', Georgia, cursive";
+      ctx.fillText("Tin Htoo Zaw", 1250, footerY - 22);
+
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(1090, footerY); ctx.lineTo(1410, footerY); ctx.stroke();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 24px Inter, sans-serif";
+      ctx.fillText("Mr. Tin Htoo Zaw", 1250, footerY + 32);
+
+      ctx.fillStyle = "#92400e";
+      ctx.font = "700 17px Inter, sans-serif";
+      ctx.fillText("INSTRUCTOR, HORNBILL MYANMAR", 1250, footerY + 58);
+
+      return canvas;
+    }
+
+    // Download PNG Certificate Button
+    document.getElementById("download-cert-btn").addEventListener("click", () => {
+      const canvas = buildCertificateCanvas();
+      const safeName = state.playerName.replace(/[^a-z0-9]/gi, "_").toLowerCase();
+      const link = document.createElement("a");
+      link.download = `Hornbill_Myanmar_Certificate_${safeName}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      setJarvisStatus("CERTIFICATE PNG DOWNLOADED TO DEVICE.");
+    });
+
+    // Share Modal Helpers
+    const shareModal = document.getElementById("share-modal");
+    const shareMessageBox = document.getElementById("share-message-box");
+
+    function getShareText() {
+      return `I earned my "${state.certMeta.rankTitle}" certificate in OSI Application Layer Protocols from Hornbill Myanmar (Instructed by Mr. Tin Htoo Zaw) with ${state.score} pts (${state.certMeta.accuracy}% accuracy)! Cert ID: ${state.certId} #HornbillMyanmar #Networking #OSIModel`;
+    }
+
+    document.getElementById("share-cert-btn").addEventListener("click", async () => {
+      const msg = getShareText();
+      const pageUrl = window.location.href;
+      shareMessageBox.value = msg;
+
+      const encodedText = encodeURIComponent(msg);
+      const encodedUrl = encodeURIComponent(pageUrl);
+
+      document.getElementById("share-linkedin").href = `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`;
+      document.getElementById("share-x").href = `https://twitter.com/intent/tweet?text=${encodedText}`;
+      document.getElementById("share-facebook").href = `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodedText}`;
+      document.getElementById("share-telegram").href = `https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`;
+
+      // On mobile devices supporting Web Share API, launch native OS share sheet immediately
+      if (isTouchDevice && navigator.share) {
+        try {
+          const canvas = buildCertificateCanvas();
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+          if (blob) {
+            const safeName = state.playerName.replace(/[^a-z0-9]/gi, "_").toLowerCase();
+            const file = new File([blob], `Hornbill_Myanmar_Certificate_${safeName}.png`, { type: "image/png" });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                title: "Hornbill Myanmar — Application Layer Protocols Certificate",
+                text: msg,
+                files: [file]
+              });
+              setJarvisStatus("CERTIFICATE IMAGE SHARED VIA MOBILE OS.");
+              return;
+            }
+          }
+          await navigator.share({
+            title: "Hornbill Myanmar — Application Layer Protocols Certificate",
+            text: msg,
+            url: pageUrl
+          });
+          setJarvisStatus("CERTIFICATE SHARED VIA MOBILE OS.");
+          return;
+        } catch (err) {
+          // If user dismissed native share or iframe restricted it, open the modal fallback
+          if (err && err.name === "AbortError") return;
+        }
+      }
+
+      shareModal.classList.remove("hidden");
+      shareModal.classList.add("flex");
+    });
+
+    document.getElementById("close-share-modal").addEventListener("click", () => {
+      shareModal.classList.add("hidden");
+      shareModal.classList.remove("flex");
+    });
+
+    shareModal.addEventListener("click", (e) => {
+      if (e.target === shareModal) {
+        shareModal.classList.add("hidden");
+        shareModal.classList.remove("flex");
+      }
+    });
+
+    // Copy Share Message using reliable execCommand fallback
+    document.getElementById("copy-share-btn").addEventListener("click", () => {
+      shareMessageBox.select();
+      shareMessageBox.setSelectionRange(0, 99999);
+      try {
+        document.execCommand("copy");
+        const label = document.getElementById("copy-share-label");
+        label.textContent = "Copied! ✅";
+        setTimeout(() => {
+          label.textContent = "Copy Text & ID";
+        }, 2000);
+      } catch (err) {
+        // Ignore if restricted
+      }
+    });
+
+    // Web Share API (Shares the actual PNG certificate image file when supported!)
+    document.getElementById("native-share-file-btn").addEventListener("click", async () => {
+      const canvas = buildCertificateCanvas();
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        const safeName = state.playerName.replace(/[^a-z0-9]/gi, "_").toLowerCase();
+        const file = new File([blob], `Hornbill_Myanmar_Certificate_${safeName}.png`, { type: "image/png" });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              title: "Hornbill Myanmar — Application Layer Protocols Certificate",
+              text: getShareText(),
+              files: [file]
+            });
+            setJarvisStatus("CERTIFICATE IMAGE TRANSMITTED VIA DEVICE SHARE.");
+            return;
+          } catch (err) {
+            // User cancelled or share blocked; fallback below
+          }
+        }
+        // Fallback: automatically download the PNG if OS file-sharing isn't available in iframe/desktop
+        const link = document.createElement("a");
+        link.download = `Hornbill_Myanmar_Certificate_${safeName}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+        setJarvisStatus("IMAGE DOWNLOADED FOR MANUAL UPLOAD.");
+      }, "image/png");
+    });
+
+    // Print / Save PDF Button
+    document.getElementById("print-cert-btn").addEventListener("click", () => {
+      window.print();
+    });
+
+    // Play Again Button
+    document.getElementById("play-again-btn").addEventListener("click", () => {
+      startGame(state.playerName);
+    });
+  </script>
+</body>
+</html>
